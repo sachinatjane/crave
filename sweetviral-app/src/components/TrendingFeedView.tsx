@@ -5,6 +5,7 @@ import { CategoryTag, DessertCategory, Recipe, SocialPlatform } from '../types/r
 import { getSiteRootPath } from '../utils/assetUrl';
 import { AdUnit } from './AdUnit';
 import { EBOOK_URL, EbookPromoCard } from './EbookPromoCard';
+import { InstallPwaButton } from './InstallPwaButton';
 import type { LegalTab } from './LegalTrustModal';
 import { SafeImage } from './SafeImage';
 import { triggerHaptic } from '../utils/audioHaptics';
@@ -786,6 +787,11 @@ export const TrendingFeedView: React.FC<TrendingFeedViewProps> = ({
 
       {/* Bottom Feed Ad Slot */}
       <AdUnit placementId="feed-bottom" minHeightClass="min-h-[250px]" />
+
+      {/* PWA Install App Banner */}
+      <section className="px-gutter w-full mb-space-md">
+        <InstallPwaButton variant="banner" />
+      </section>
 
       {/* Crawlable Semantic SEO Footer */}
       <footer className="px-gutter pb-space-md text-secondary">

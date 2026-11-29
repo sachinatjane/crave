@@ -1,6 +1,7 @@
 import React from 'react';
 import { InAppBrowserInfo } from '../utils/shareEngine';
 import { EBOOK_URL } from './EbookPromoCard';
+import { InstallPwaButton } from './InstallPwaButton';
 
 interface BrandHeaderProps {
   mode: 'tab' | 'stack';
@@ -81,6 +82,8 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
 
         {/* Zero-Login Action Cluster */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {mode === 'tab' && <InstallPwaButton variant="header" />}
+
           {mode === 'tab' && (
             <a
               href={EBOOK_URL}

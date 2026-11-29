@@ -1,0 +1,215 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { triggerHaptic } from '../utils/audioHaptics';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+interface InstallPwaButtonProps {
+  onToast?: (msg: string, icon?: string) => void;
+  variant?: 'header' | 'banner';
+}
+
+export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
+  onToast,
+  variant = 'header'
+}) => {
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
+  const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+
+    // Register service worker for Chrome/Android PWA installability
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        // SW registration failed or unsupported
+      });
+    }
+
+    // Hide if already running as installed standalone app
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (standalone) {
+      setIsInstalled(true);
+      return;
+    }
+
+    const ua = navigator.userAgent || '';
+    const iosDevice = /iPhone|iPad|iPod/i.test(ua) && !(window as unknown as { MSStream?: unknown }).MSStream;
+    setIsIOS(iosDevice);
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    const onAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsInstalled(true);
+      onToast?.('Crave Recipes installed! 🎉', 'download_done');
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, [onToast]);
+
+  if (!mounted || isInstalled) return null;
+
+  // Show on Chrome/Edge (when prompt ready), on iOS Safari, or as a helpful install CTA
+  const handleInstallClick = async () => {
+    triggerHaptic(25);
+    if (deferredPrompt) {
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setDeferredPrompt(null);
+          setIsInstalled(true);
+        }
+      } catch {
+        // User cancelled or prompt unavailable
+      }
+      return;
+    }
+
+    if (isIOS) {
+      setShowIOSGuide(true);
+      return;
+    }
+
+    // Desktop Safari / Firefox / browser that hasn't fired beforeinstallprompt yet
+    setShowIOSGuide(true);
+  };
+
+  return (
+    <>
+      {variant === 'header' ? (
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          aria-label="Install Crave Recipes App"
+          className="inline-flex items-center gap-1 bg-inverse-surface text-inverse-on-surface px-2.5 py-1.5 rounded-full shadow-sm active:scale-95 transition-transform"
+        >
+          <span className="material-symbols-outlined text-[15px]">install_mobile</span>
+          <span className="font-label-sm text-label-sm font-extrabold uppercase tracking-wider">
+            App
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          className="w-full p-3.5 rounded-lg bg-gradient-to-r from-inverse-surface to-[#3e2d25] text-inverse-on-surface shadow-md flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src="/icon-192.png"
+              alt="Crave Recipes App"
+              width={40}
+              height={40}
+              className="w-10 h-10 rounded-xl shrink-0 shadow-sm"
+            />
+            <div className="text-left min-w-0">
+              <p className="font-label-sm text-label-sm text-tertiary-fixed uppercase font-extrabold">
+                1-Tap Home Screen Access
+              </p>
+              <p className="font-title-md text-title-md text-white font-bold truncate">
+                Install Crave Recipes App
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 px-3.5 py-1.5 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-extrabold">
+            Install
+          </span>
+        </button>
+      )}
+
+      {showIOSGuide && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Install Crave Recipes App"
+          className="fixed inset-0 z-50 bg-inverse-surface/75 backdrop-blur-md flex flex-col justify-end sm:items-center sm:justify-center"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowIOSGuide(false);
+          }}
+        >
+          <div className="w-full sm:max-w-sm bg-surface rounded-t-xl sm:rounded-xl p-gutter pb-safe shadow-2xl flex flex-col gap-3">
+            <div className="flex items-center justify-between pt-1">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/icon-192.png"
+                  alt="Crave Recipes"
+                  width={40}
+                  height={40}
+                  className="w-10 h-10 rounded-xl shadow-sm"
+                />
+                <div>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface font-extrabold">
+                    Install Crave Recipes
+                  </h3>
+                  <p className="font-label-sm text-label-sm text-secondary">
+                    Add to your Home Screen
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowIOSGuide(false)}
+                aria-label="Close install instructions"
+                className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            {isIOS ? (
+              <ol className="font-body-sm text-body-sm text-on-surface-variant space-y-2 bg-surface-container-low p-3.5 rounded-lg">
+                <li>
+                  1. Tap the <strong>Share</strong> icon{' '}
+                  <span className="material-symbols-outlined text-[16px] align-middle text-primary">
+                    ios_share
+                  </span>{' '}
+                  at the bottom of Safari.
+                </li>
+                <li>
+                  2. Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+                </li>
+                <li>
+                  3. Tap <strong>Add</strong> in the top-right corner!
+                </li>
+              </ol>
+            ) : (
+              <p className="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-3.5 rounded-lg">
+                Open your browser menu (⋮ or address bar install icon) and select{' '}
+                <strong>&ldquo;Install Crave Recipes&rdquo;</strong> or{' '}
+                <strong>&ldquo;Add to Home screen&rdquo;</strong>.
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowIOSGuide(false)}
+              className="w-full h-11 rounded-full bg-primary text-on-primary font-label-md text-label-md font-extrabold"
+            >
+              Got It
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
