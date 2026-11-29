@@ -6,15 +6,47 @@ import {
   enableDailyRecipeNotifications,
   isDailyNotifEnabled
 } from '../utils/dailyNotifications';
+import { copyTextToClipboard, detectInAppBrowser } from '../utils/shareEngine';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+type DeviceMode =
+  | 'ios-safari'
+  | 'ios-other'
+  | 'android-firefox'
+  | 'android-chrome'
+  | 'in-app'
+  | 'desktop';
+
 interface InstallPwaButtonProps {
   onToast?: (msg: string, icon?: string) => void;
   variant?: 'header' | 'banner';
+}
+
+function detectDeviceMode(): DeviceMode {
+  if (typeof navigator === 'undefined') return 'desktop';
+  const ua = navigator.userAgent || '';
+  const inApp = detectInAppBrowser();
+  if (inApp.isInApp || /WhatsApp|Line|Snapchat/i.test(ua)) return 'in-app';
+
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) &&
+    !(window as unknown as { MSStream?: unknown }).MSStream;
+  if (isIOS) {
+    const isCriOSOrFxiOS = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+    return isCriOSOrFxiOS ? 'ios-other' : 'ios-safari';
+  }
+
+  const isAndroid = /Android/i.test(ua);
+  if (isAndroid) {
+    if (/Firefox/i.test(ua)) return 'android-firefox';
+    return 'android-chrome';
+  }
+
+  return 'desktop';
 }
 
 export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
@@ -24,22 +56,22 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const [deviceMode, setDeviceMode] = useState<DeviceMode>('desktop');
+  const [showGuide, setShowGuide] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     setNotifEnabled(isDailyNotifEnabled());
+    setDeviceMode(detectDeviceMode());
 
-    // Register service worker for Chrome/Android PWA installability
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {
         // SW registration failed or unsupported
       });
     }
 
-    // Hide if already running as installed standalone app
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
@@ -47,10 +79,6 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
       setIsInstalled(true);
       return;
     }
-
-    const ua = navigator.userAgent || '';
-    const iosDevice = /iPhone|iPad|iPod/i.test(ua) && !(window as unknown as { MSStream?: unknown }).MSStream;
-    setIsIOS(iosDevice);
 
     const win = window as unknown as {
       __deferredPwaPrompt?: BeforeInstallPromptEvent | null;
@@ -133,7 +161,6 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
     );
   }
 
-  // Show on Chrome/Edge (when prompt ready), on iOS Safari, or as a helpful install CTA
   const handleInstallClick = async () => {
     triggerHaptic(25);
     const win = window as unknown as {
@@ -155,13 +182,16 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
       return;
     }
 
-    if (isIOS) {
-      setShowIOSGuide(true);
-      return;
-    }
+    setCopiedUrl(false);
+    setShowGuide(true);
+  };
 
-    // Desktop Safari / Firefox / browser that hasn't fired beforeinstallprompt yet
-    setShowIOSGuide(true);
+  const handleCopyForBrowser = async () => {
+    const ok = await copyTextToClipboard(window.location.href);
+    if (ok) {
+      setCopiedUrl(true);
+      onToast?.('Link copied! Open in Chrome or Safari to install.', 'link');
+    }
   };
 
   return (
@@ -207,14 +237,14 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
         </button>
       )}
 
-      {showIOSGuide && (
+      {showGuide && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Install Crave Recipes App"
           className="fixed inset-0 z-50 bg-inverse-surface/75 backdrop-blur-md flex flex-col justify-end sm:items-center sm:justify-center"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setShowIOSGuide(false);
+            if (e.target === e.currentTarget) setShowGuide(false);
           }}
         >
           <div className="w-full sm:max-w-sm bg-surface rounded-t-xl sm:rounded-xl p-gutter pb-safe shadow-2xl flex flex-col gap-3">
@@ -232,13 +262,15 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
                     Install Crave Recipes
                   </h3>
                   <p className="font-label-sm text-label-sm text-secondary">
-                    Add to your Home Screen
+                    {deviceMode === 'in-app'
+                      ? 'Open in Chrome / Safari first'
+                      : 'Add to your Home Screen'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setShowIOSGuide(false)}
+                onClick={() => setShowGuide(false)}
                 aria-label="Close install instructions"
                 className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center"
               >
@@ -246,14 +278,34 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
               </button>
             </div>
 
-            {isIOS ? (
+            {deviceMode === 'in-app' && (
+              <div className="font-body-sm text-body-sm text-on-surface-variant space-y-2.5 bg-surface-container-low p-3.5 rounded-lg">
+                <p>
+                  In-app browsers (Instagram, WhatsApp, Facebook, TikTok) block app installation.
+                </p>
+                <p>
+                  Tap the <strong>⋮ / ⋯</strong> menu and choose{' '}
+                  <strong>&ldquo;Open in Chrome&rdquo;</strong> or{' '}
+                  <strong>&ldquo;Open in Safari&rdquo;</strong>, then tap <strong>Install</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleCopyForBrowser}
+                  className="w-full py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm font-bold"
+                >
+                  {copiedUrl ? '✓ Link Copied!' : 'Copy Link to Open in Browser'}
+                </button>
+              </div>
+            )}
+
+            {(deviceMode === 'ios-safari' || deviceMode === 'ios-other') && (
               <ol className="font-body-sm text-body-sm text-on-surface-variant space-y-2 bg-surface-container-low p-3.5 rounded-lg">
                 <li>
                   1. Tap the <strong>Share</strong> icon{' '}
                   <span className="material-symbols-outlined text-[16px] align-middle text-primary">
                     ios_share
                   </span>{' '}
-                  at the bottom of Safari.
+                  ({deviceMode === 'ios-safari' ? 'bottom bar in Safari' : 'top-right address bar'}).
                 </li>
                 <li>
                   2. Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
@@ -262,17 +314,33 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
                   3. Tap <strong>Add</strong> in the top-right corner!
                 </li>
               </ol>
-            ) : (
+            )}
+
+            {(deviceMode === 'android-chrome' || deviceMode === 'android-firefox') && (
+              <ol className="font-body-sm text-body-sm text-on-surface-variant space-y-2 bg-surface-container-low p-3.5 rounded-lg">
+                <li>
+                  1. Tap the browser <strong>⋮</strong> menu in the top-right corner.
+                </li>
+                <li>
+                  2. Tap <strong>&ldquo;Install app&rdquo;</strong> or{' '}
+                  <strong>&ldquo;Add to Home screen&rdquo;</strong>.
+                </li>
+                <li>
+                  3. Tap <strong>Install</strong> to add Crave Recipes to your phone!
+                </li>
+              </ol>
+            )}
+
+            {deviceMode === 'desktop' && (
               <p className="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-3.5 rounded-lg">
-                Open your browser menu (⋮ or address bar install icon) and select{' '}
-                <strong>&ldquo;Install Crave Recipes&rdquo;</strong> or{' '}
-                <strong>&ldquo;Add to Home screen&rdquo;</strong>.
+                Click the <strong>Install</strong> icon in your browser&apos;s address bar (or open
+                the ⋮ menu → <strong>&ldquo;Install Crave Recipes&rdquo;</strong>).
               </p>
             )}
 
             <button
               type="button"
-              onClick={() => setShowIOSGuide(false)}
+              onClick={() => setShowGuide(false)}
               className="w-full h-11 rounded-full bg-primary text-on-primary font-label-md text-label-md font-extrabold"
             >
               Got It
