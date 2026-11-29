@@ -77,12 +77,17 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
                   <stop offset="100%" stopColor="#815100" />
                 </linearGradient>
               </defs>
-              <rect width="36" height="36" rx="12" fill="url(#svGrad)" />
+              <rect width="36" height="36" rx="11" fill="url(#svGrad)" />
               <path
-                d="M18 7.5c2.4 3.4 6.2 5.4 6.2 10.2a6.2 6.2 0 1 1-12.4 0c0-2.1.9-3.9 2.1-5.4.5 1.5 1.8 2.4 2.9 2.4-.7-2.6.2-5.1 1.2-7.2Z"
-                fill="#fff8f6"
+                d="M24 12.2C22.5 10.6 20.4 9.7 18 9.7C13.3 9.7 9.7 13.4 9.7 18C9.7 22.6 13.3 26.3 18 26.3C20.5 26.3 22.7 25.3 24.2 23.6"
+                stroke="#fff8f6"
+                strokeWidth="4.6"
+                strokeLinecap="round"
               />
-              <circle cx="18" cy="20.2" r="2.2" fill="#ffb95f" />
+              <path
+                d="M13.2 11.2C14.6 10.1 16.3 9.5 18.1 9.5C20.4 9.5 22.4 10.3 23.8 11.7C24.4 12.2 24 13.2 23.2 13.2C22.4 13.2 22.1 14.5 21.4 14.5C20.7 14.5 20.5 13 19.6 13C18.7 13 18.5 15.6 17.6 15.6C16.7 15.6 16.6 12.8 15.6 12.8C14.6 12.8 14.3 14.2 13.5 14.2C12.7 14.2 12.4 11.8 13.2 11.2Z"
+                fill="#271811"
+              />
             </svg>
             <span className="font-headline-sm text-headline-sm text-on-surface tracking-tight truncate font-extrabold">
               {mode === 'stack' && title ? title : 'Crave Recipes'}
