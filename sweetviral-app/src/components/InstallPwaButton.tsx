@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { triggerHaptic } from '../utils/audioHaptics';
 import {
   enableDailyRecipeNotifications,
@@ -237,117 +238,120 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
         </button>
       )}
 
-      {showGuide && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Install Crave Recipes App"
-          className="fixed inset-0 z-50 bg-inverse-surface/75 backdrop-blur-md flex flex-col justify-end sm:items-center sm:justify-center"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowGuide(false);
-          }}
-        >
-          <div className="w-full sm:max-w-sm bg-surface rounded-t-xl sm:rounded-xl p-gutter pb-safe shadow-2xl flex flex-col gap-3">
-            <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-2.5">
-                <img
-                  src="/icon-192.png"
-                  alt="Crave Recipes"
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 rounded-xl shadow-sm"
-                />
-                <div>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface font-extrabold">
-                    Install Crave Recipes
-                  </h3>
-                  <p className="font-label-sm text-label-sm text-secondary">
-                    {deviceMode === 'in-app'
-                      ? 'Open in Chrome / Safari first'
-                      : 'Add to your Home Screen'}
-                  </p>
+      {showGuide &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Install Crave Recipes App"
+            className="fixed inset-0 z-[100] bg-inverse-surface/75 backdrop-blur-md flex flex-col justify-end sm:items-center sm:justify-center"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowGuide(false);
+            }}
+          >
+            <div className="w-full sm:max-w-sm bg-surface rounded-t-xl sm:rounded-xl p-gutter pb-safe shadow-2xl flex flex-col gap-3">
+              <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="/icon-192.png"
+                    alt="Crave Recipes"
+                    width={40}
+                    height={40}
+                    className="w-10 h-10 rounded-xl shadow-sm"
+                  />
+                  <div>
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface font-extrabold">
+                      Install Crave Recipes
+                    </h3>
+                    <p className="font-label-sm text-label-sm text-secondary">
+                      {deviceMode === 'in-app'
+                        ? 'Open in Chrome / Safari first'
+                        : 'Add to your Home Screen'}
+                    </p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowGuide(false)}
+                  aria-label="Close install instructions"
+                  className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                </button>
               </div>
+
+              {deviceMode === 'in-app' && (
+                <div className="font-body-sm text-body-sm text-on-surface-variant space-y-2.5 bg-surface-container-low p-3.5 rounded-lg">
+                  <p>
+                    In-app browsers (Instagram, WhatsApp, Facebook, TikTok) block app installation.
+                  </p>
+                  <p>
+                    Tap the <strong>⋮ / ⋯</strong> menu and choose{' '}
+                    <strong>&ldquo;Open in Chrome&rdquo;</strong> or{' '}
+                    <strong>&ldquo;Open in Safari&rdquo;</strong>, then tap <strong>Install</strong>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyForBrowser}
+                    className="w-full py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm font-bold"
+                  >
+                    {copiedUrl ? '✓ Link Copied!' : 'Copy Link to Open in Browser'}
+                  </button>
+                </div>
+              )}
+
+              {(deviceMode === 'ios-safari' || deviceMode === 'ios-other') && (
+                <ol className="font-body-sm text-body-sm text-on-surface-variant space-y-2 bg-surface-container-low p-3.5 rounded-lg">
+                  <li>
+                    1. Tap the <strong>Share</strong> icon{' '}
+                    <span className="material-symbols-outlined text-[16px] align-middle text-primary">
+                      ios_share
+                    </span>{' '}
+                    ({deviceMode === 'ios-safari' ? 'bottom bar in Safari' : 'top-left of address bar'}).
+                  </li>
+                  <li>
+                    2. Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+                  </li>
+                  <li>
+                    3. Tap <strong>Add</strong> in the top-right corner!
+                  </li>
+                </ol>
+              )}
+
+              {(deviceMode === 'android-chrome' || deviceMode === 'android-firefox') && (
+                <ol className="font-body-sm text-body-sm text-on-surface-variant space-y-2 bg-surface-container-low p-3.5 rounded-lg">
+                  <li>
+                    1. Tap the browser <strong>⋮</strong> menu in the top-right corner.
+                  </li>
+                  <li>
+                    2. Tap <strong>&ldquo;Install app&rdquo;</strong> or{' '}
+                    <strong>&ldquo;Add to Home screen&rdquo;</strong>.
+                  </li>
+                  <li>
+                    3. Tap <strong>Install</strong> to add Crave Recipes to your phone!
+                  </li>
+                </ol>
+              )}
+
+              {deviceMode === 'desktop' && (
+                <p className="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-3.5 rounded-lg">
+                  Click the <strong>Install</strong> icon in your browser&apos;s address bar (or open
+                  the ⋮ menu → <strong>&ldquo;Install Crave Recipes&rdquo;</strong>).
+                </p>
+              )}
+
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                aria-label="Close install instructions"
-                className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center"
+                className="w-full h-11 rounded-full bg-primary text-on-primary font-label-md text-label-md font-extrabold"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                Got It
               </button>
             </div>
-
-            {deviceMode === 'in-app' && (
-              <div className="font-body-sm text-body-sm text-on-surface-variant space-y-2.5 bg-surface-container-low p-3.5 rounded-lg">
-                <p>
-                  In-app browsers (Instagram, WhatsApp, Facebook, TikTok) block app installation.
-                </p>
-                <p>
-                  Tap the <strong>⋮ / ⋯</strong> menu and choose{' '}
-                  <strong>&ldquo;Open in Chrome&rdquo;</strong> or{' '}
-                  <strong>&ldquo;Open in Safari&rdquo;</strong>, then tap <strong>Install</strong>.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleCopyForBrowser}
-                  className="w-full py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm font-bold"
-                >
-                  {copiedUrl ? '✓ Link Copied!' : 'Copy Link to Open in Browser'}
-                </button>
-              </div>
-            )}
-
-            {(deviceMode === 'ios-safari' || deviceMode === 'ios-other') && (
-              <ol className="font-body-sm text-body-sm text-on-surface-variant space-y-2 bg-surface-container-low p-3.5 rounded-lg">
-                <li>
-                  1. Tap the <strong>Share</strong> icon{' '}
-                  <span className="material-symbols-outlined text-[16px] align-middle text-primary">
-                    ios_share
-                  </span>{' '}
-                  ({deviceMode === 'ios-safari' ? 'bottom bar in Safari' : 'top-right address bar'}).
-                </li>
-                <li>
-                  2. Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
-                </li>
-                <li>
-                  3. Tap <strong>Add</strong> in the top-right corner!
-                </li>
-              </ol>
-            )}
-
-            {(deviceMode === 'android-chrome' || deviceMode === 'android-firefox') && (
-              <ol className="font-body-sm text-body-sm text-on-surface-variant space-y-2 bg-surface-container-low p-3.5 rounded-lg">
-                <li>
-                  1. Tap the browser <strong>⋮</strong> menu in the top-right corner.
-                </li>
-                <li>
-                  2. Tap <strong>&ldquo;Install app&rdquo;</strong> or{' '}
-                  <strong>&ldquo;Add to Home screen&rdquo;</strong>.
-                </li>
-                <li>
-                  3. Tap <strong>Install</strong> to add Crave Recipes to your phone!
-                </li>
-              </ol>
-            )}
-
-            {deviceMode === 'desktop' && (
-              <p className="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-3.5 rounded-lg">
-                Click the <strong>Install</strong> icon in your browser&apos;s address bar (or open
-                the ⋮ menu → <strong>&ldquo;Install Crave Recipes&rdquo;</strong>).
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowGuide(false)}
-              className="w-full h-11 rounded-full bg-primary text-on-primary font-label-md text-label-md font-extrabold"
-            >
-              Got It
-            </button>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 };
