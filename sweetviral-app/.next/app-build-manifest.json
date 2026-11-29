@@ -12,7 +12,7 @@
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-0e5ac6cd71b0e266.js",
       "static/chunks/main-app-e906c1c526949e05.js",
-      "static/css/de225f00f37f78af.css",
+      "static/css/a7efc6d9fb476c8f.css",
       "static/chunks/app/layout-4a01d4429d90f22f.js"
     ],
     "/robots.txt/route": [
@@ -34,24 +34,24 @@
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-0e5ac6cd71b0e266.js",
       "static/chunks/main-app-e906c1c526949e05.js",
-      "static/chunks/882-1f40c824d9b07e3c.js",
+      "static/chunks/882-a35a2a064a9d2d87.js",
       "static/chunks/app/page-dfe8e71a5c9fcbde.js"
-    ],
-    "/category/[slug]/page": [
-      "static/chunks/webpack-80a50a604308c5cf.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-0e5ac6cd71b0e266.js",
-      "static/chunks/main-app-e906c1c526949e05.js",
-      "static/chunks/882-1f40c824d9b07e3c.js",
-      "static/chunks/app/category/[slug]/page-cba64a4d3ccc24f9.js"
     ],
     "/recipes/[slug]/page": [
       "static/chunks/webpack-80a50a604308c5cf.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-0e5ac6cd71b0e266.js",
       "static/chunks/main-app-e906c1c526949e05.js",
-      "static/chunks/882-1f40c824d9b07e3c.js",
+      "static/chunks/882-a35a2a064a9d2d87.js",
       "static/chunks/app/recipes/[slug]/page-ff1ba417b1c5ec11.js"
+    ],
+    "/category/[slug]/page": [
+      "static/chunks/webpack-80a50a604308c5cf.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/255-0e5ac6cd71b0e266.js",
+      "static/chunks/main-app-e906c1c526949e05.js",
+      "static/chunks/882-a35a2a064a9d2d87.js",
+      "static/chunks/app/category/[slug]/page-cba64a4d3ccc24f9.js"
     ]
   }
 }
