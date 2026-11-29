@@ -17,6 +17,7 @@ import { getSiteRootPath } from './utils/assetUrl';
 import { detectInAppBrowser } from './utils/shareEngine';
 import { updateRecipeMetadata } from './utils/seoSchema';
 import { triggerHaptic } from './utils/audioHaptics';
+import { initDailyEatingTimeScheduler } from './utils/dailyNotifications';
 
 const CommunityRemakesView = dynamic(
   () => import('./components/CommunityRemakesView').then((m) => m.CommunityRemakesView),
@@ -189,6 +190,10 @@ export function App({ initialRecipeSlug, initialCategorySlug, initialRecipe }: A
     const id = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(id);
   }, [toast]);
+
+  useEffect(() => {
+    return initDailyEatingTimeScheduler();
+  }, []);
 
   // Persist zero-login local preferences after initial hydration
   useEffect(() => {

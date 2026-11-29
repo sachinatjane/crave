@@ -32,6 +32,21 @@ fs.writeFileSync(
   'utf8'
 );
 
+const notificationFeed = all.map((r) => ({
+  slug: r.slug,
+  title: r.title,
+  hookLine: r.hookLine,
+  heroImage: r.heroImage,
+  totalMin: r.totalMin,
+  zeroRefinedSugar: Boolean(r.zeroRefinedSugar)
+}));
+
+fs.writeFileSync(
+  path.join(OUT_RECIPES_DIR, 'notifications-feed.json'),
+  JSON.stringify(notificationFeed),
+  'utf8'
+);
+
 console.log(
   `Split ${all.length} recipes -> src/data/recipeSummaries.json (${Math.round(
     fs.statSync(path.join(DATA_DIR, 'recipeSummaries.json')).size / 1024

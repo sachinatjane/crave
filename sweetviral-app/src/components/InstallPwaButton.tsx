@@ -2,6 +2,10 @@
 
 import React, { useEffect, useState } from 'react';
 import { triggerHaptic } from '../utils/audioHaptics';
+import {
+  enableDailyRecipeNotifications,
+  isDailyNotifEnabled
+} from '../utils/dailyNotifications';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -19,12 +23,14 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
 }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [notifEnabled, setNotifEnabled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    setNotifEnabled(isDailyNotifEnabled());
 
     // Register service worker for Chrome/Android PWA installability
     if ('serviceWorker' in navigator) {
@@ -55,6 +61,9 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
       setDeferredPrompt(null);
       setIsInstalled(true);
       onToast?.('Crave Recipes installed! 🎉', 'download_done');
+      void enableDailyRecipeNotifications().then((res) => {
+        if (res.ok) setNotifEnabled(true);
+      });
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
@@ -66,7 +75,46 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
     };
   }, [onToast]);
 
-  if (!mounted || isInstalled) return null;
+  if (!mounted) return null;
+
+  const handleEnableNotifications = async () => {
+    triggerHaptic(25);
+    const res = await enableDailyRecipeNotifications();
+    if (res.ok) {
+      setNotifEnabled(true);
+      onToast?.('Daily meal-time recipe alerts enabled! 🔔', 'notifications_active');
+    } else if (res.reason) {
+      onToast?.(res.reason, 'notifications_off');
+    }
+  };
+
+  if (isInstalled) {
+    if (variant !== 'banner' || notifEnabled) return null;
+    return (
+      <button
+        type="button"
+        onClick={handleEnableNotifications}
+        className="w-full p-3.5 rounded-lg bg-gradient-to-r from-primary to-primary-container text-white shadow-md flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[22px]">notifications_active</span>
+          </span>
+          <div className="text-left min-w-0">
+            <p className="font-label-sm text-label-sm text-white/85 uppercase font-extrabold">
+              Daily Meal-Time Surprise
+            </p>
+            <p className="font-title-md text-title-md text-white font-bold truncate">
+              Get 1 Random Recipe Alert Daily
+            </p>
+          </div>
+        </div>
+        <span className="shrink-0 px-3.5 py-1.5 rounded-full bg-white text-primary font-label-sm text-label-sm font-extrabold">
+          Enable
+        </span>
+      </button>
+    );
+  }
 
   // Show on Chrome/Edge (when prompt ready), on iOS Safari, or as a helpful install CTA
   const handleInstallClick = async () => {
