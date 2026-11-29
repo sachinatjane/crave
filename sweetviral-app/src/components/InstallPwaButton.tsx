@@ -52,12 +52,27 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
     const iosDevice = /iPhone|iPad|iPod/i.test(ua) && !(window as unknown as { MSStream?: unknown }).MSStream;
     setIsIOS(iosDevice);
 
+    const win = window as unknown as {
+      __deferredPwaPrompt?: BeforeInstallPromptEvent | null;
+    };
+    if (win.__deferredPwaPrompt) {
+      setDeferredPrompt(win.__deferredPwaPrompt);
+    }
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
+      win.__deferredPwaPrompt = e as BeforeInstallPromptEvent;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
+    const onPromptReady = () => {
+      if (win.__deferredPwaPrompt) {
+        setDeferredPrompt(win.__deferredPwaPrompt);
+      }
+    };
+
     const onAppInstalled = () => {
+      win.__deferredPwaPrompt = null;
       setDeferredPrompt(null);
       setIsInstalled(true);
       onToast?.('Crave Recipes installed! 🎉', 'download_done');
@@ -67,10 +82,12 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('crave-pwa-prompt-ready', onPromptReady);
     window.addEventListener('appinstalled', onAppInstalled);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('crave-pwa-prompt-ready', onPromptReady);
       window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, [onToast]);
@@ -119,11 +136,16 @@ export const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
   // Show on Chrome/Edge (when prompt ready), on iOS Safari, or as a helpful install CTA
   const handleInstallClick = async () => {
     triggerHaptic(25);
-    if (deferredPrompt) {
+    const win = window as unknown as {
+      __deferredPwaPrompt?: BeforeInstallPromptEvent | null;
+    };
+    const promptEvent = deferredPrompt || win.__deferredPwaPrompt;
+    if (promptEvent) {
       try {
-        await deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
         if (choice.outcome === 'accepted') {
+          win.__deferredPwaPrompt = null;
           setDeferredPrompt(null);
           setIsInstalled(true);
         }
