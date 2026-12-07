@@ -138,12 +138,12 @@ export const LegalTrustModal: React.FC<LegalTrustModalProps> = ({
               <br />
               eBook &amp; Healthy Cravings:{' '}
               <a
-                href="https://crave.thewellnessherb.com/healthy-cravings.html"
+                href="https://cravbook.com/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary underline font-semibold"
               >
-                crave.thewellnessherb.com
+                cravbook.com
               </a>
             </p>
           </div>
